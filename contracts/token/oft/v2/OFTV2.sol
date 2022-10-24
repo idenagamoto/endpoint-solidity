@@ -8,8 +8,8 @@ import "../IOFT.sol";
 import "./OFTCoreV2.sol";
 
 // override decimal() function is needed
-contract OFT is OFTCoreV2, ERC20, IOFT {
-    constructor(string memory _name, string memory _symbol, bool _base, address _lzEndpoint) ERC20(_name, _symbol) OFTCoreV2(_base, _lzEndpoint) {}
+contract OFTV2 is OFTCoreV2, ERC20, IOFT {
+    constructor(string memory _name, string memory _symbol, address _lzEndpoint) ERC20(_name, _symbol) OFTCoreV2(false, _lzEndpoint) {}
 
     function supportsInterface(bytes4 interfaceId) public view virtual override(OFTCoreV2, IERC165) returns (bool) {
         return interfaceId == type(IOFT).interfaceId || interfaceId == type(IERC20).interfaceId || super.supportsInterface(interfaceId);
