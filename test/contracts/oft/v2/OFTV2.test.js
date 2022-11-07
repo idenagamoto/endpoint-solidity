@@ -63,9 +63,7 @@ describe("OFT v2: ", function () {
             remoteChainId,
             bob.address,
             amount,
-            amount,
-            [alice.address, ethers.constants.AddressZero],
-            "0x",
+            [alice.address, ethers.constants.AddressZero, "0x"],
             { value: nativeFee }
         )
 
@@ -85,9 +83,7 @@ describe("OFT v2: ", function () {
             localChainId,
             alice.address,
             halfAmount,
-            halfAmount,
-            [bob.address, ethers.constants.AddressZero],
-            "0x",
+            [bob.address, ethers.constants.AddressZero, "0x"],
             { value: nativeFee }
         )
 
@@ -115,9 +111,7 @@ describe("OFT v2: ", function () {
             remoteChainId,
             bob.address,
             amount,
-            amount,
-            [alice.address, ethers.constants.AddressZero],
-            "0x",
+            [alice.address, ethers.constants.AddressZero, "0x"],
             { value: nativeFee }
         )
 
@@ -132,66 +126,12 @@ describe("OFT v2: ", function () {
                 remoteChainId,
                 bob.address,
                 amount,
-                amount,
-                [alice.address, ethers.constants.AddressZero],
-                "0x",
+                [alice.address, ethers.constants.AddressZero, "0x"],
                 {value: nativeFee}
             )
             expect(false).to.be.true
         } catch (e) {
             expect(e.message).to.match(/ProxyOFT: outboundAmountSD overflow/)
         }
-    })
-
-    it("quote oft fee", async function () {
-        // default fee 0%
-        expect(await localOFT.quoteOFTFee(1, 10000)).to.be.equal(0)
-
-        // change default fee to 10%
-        await localOFT.setDefaultFeeBp(1000)
-        expect(await localOFT.quoteOFTFee(1, 10000)).to.be.equal(1000)
-
-        // change fee to 20% for chain 2
-        await localOFT.setFeeBp(2, true, 2000)
-        expect(await localOFT.quoteOFTFee(1, 10000)).to.be.equal(1000)
-        expect(await localOFT.quoteOFTFee(2, 10000)).to.be.equal(2000)
-
-        // change fee to 0% for chain 2
-        await localOFT.setFeeBp(2, true, 0)
-        expect(await localOFT.quoteOFTFee(1, 10000)).to.be.equal(1000)
-        expect(await localOFT.quoteOFTFee(2, 10000)).to.be.equal(0)
-
-        // disable fee for chain 2
-        await localOFT.setFeeBp(2, false, 0)
-        expect(await localOFT.quoteOFTFee(1, 10000)).to.be.equal(1000)
-        expect(await localOFT.quoteOFTFee(2, 10000)).to.be.equal(1000)
-    })
-
-    it("charge oft fee for sending", async function () {
-        const amount = ethers.utils.parseEther("1") // 1 ether
-        const halfAmount = amount.div(2)
-
-        await erc20.mint(alice.address, amount)
-
-        // set default fee to 50%
-        await localOFT.setDefaultFeeBp(5000)
-
-        // swaps max amount of token to remote chain
-        await erc20.connect(alice).approve(localOFT.address, amount)
-        let nativeFee = (await localOFT.estimateSendFee(remoteChainId, bob.address, amount, false, "0x")).nativeFee
-        await localOFT.connect(alice).sendFrom(
-            alice.address,
-            remoteChainId,
-            bob.address,
-            amount,
-            halfAmount,
-            [alice.address, ethers.constants.AddressZero],
-            "0x",
-            { value: nativeFee }
-        )
-
-        expect(await remoteOFT.balanceOf(bob.address)).to.be.equal(halfAmount)
-        expect(await erc20.balanceOf(owner.address)).to.be.equal(halfAmount) // half tokens are fee
-        expect(await erc20.balanceOf(alice.address)).to.be.equal(0)
     })
 })
