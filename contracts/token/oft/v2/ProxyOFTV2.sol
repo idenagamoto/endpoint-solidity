@@ -2,10 +2,10 @@
 
 pragma solidity ^0.8.0;
 
-import "./OFTCoreV2.sol";
+import "./BaseOFTV2.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
-contract ProxyOFTV2 is OFTCoreV2 {
+contract ProxyOFTV2 is BaseOFTV2 {
     using SafeERC20 for IERC20;
 
     IERC20 internal immutable innerToken;
@@ -14,7 +14,7 @@ contract ProxyOFTV2 is OFTCoreV2 {
     // total amount in sd is transferred from this chain to other chains, ensuring the total is less than max of uint64
     uint64 public outboundAmountSD;
 
-    constructor(address _token, uint8 _sharedDecimals, address _lzEndpoint) OFTCoreV2(_sharedDecimals, _lzEndpoint) {
+    constructor(address _token, uint8 _sharedDecimals, address _lzEndpoint) BaseOFTV2(_sharedDecimals, _lzEndpoint) {
         innerToken = IERC20(_token);
 
         (bool success, bytes memory data) = _token.staticcall(
@@ -27,16 +27,20 @@ contract ProxyOFTV2 is OFTCoreV2 {
         ld2sdRate = 10 ** (decimals - _sharedDecimals);
     }
 
+    /************************************************************************
+    * public functions
+    ************************************************************************/
     function circulatingSupply() public view virtual override returns (uint) {
-        unchecked {
-            return innerToken.totalSupply() - innerToken.balanceOf(address(this));
-        }
+        return innerToken.totalSupply() - innerToken.balanceOf(address(this));
     }
 
     function token() public view virtual override returns (address) {
         return address(innerToken);
     }
 
+    /************************************************************************
+    * internal functions
+    ************************************************************************/
     function _debitFrom(address _from, uint16, bytes memory, uint _amount) internal virtual override returns (uint) {
         uint before = innerToken.balanceOf(address(this));
         _transferFrom(_from, address(this), _amount);
@@ -61,7 +65,7 @@ contract ProxyOFTV2 is OFTCoreV2 {
         return innerToken.balanceOf(_toAddress) - before;
     }
 
-    function _transferFrom(address _from, address _to, uint _amount) internal virtual override {
+    function _transferFrom(address _from, address _to, uint _amount) internal virtual {
         require(_from == _msgSender(), "ProxyOFT: owner is not send caller");
         innerToken.safeTransferFrom(_from, _to, _amount);
     }
